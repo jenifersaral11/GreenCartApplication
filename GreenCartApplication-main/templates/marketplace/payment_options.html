@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Order Summary -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-shopping-bag me-2"></i>Order Summary</h4>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Quantity</th>
+                                    <th>Price</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in cart_items %}
+                                <tr>
+                                    <td>{{ item.product.name }}</td>
+                                    <td>{{ item.quantity }} {{ item.product.unit }}</td>
+                                    <td>₹{{ item.product.price }}</td>
+                                    <td>₹{{ item.product.price|floatformat:2 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-success">
+                                    <td colspan="3" class="text-end"><strong>Grand Total:</strong></td>
+                                    <td><strong>₹{{ total_amount|floatformat:2 }}</strong></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Options -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="fas fa-credit-card me-2"></i>Choose Payment Method</h4>
+                </div>
+                <div class="card-body">
+                    <form id="paymentForm">
+                        {% csrf_token %}
+                        
+                        <!-- UPI Payment Option -->
+                        <div class="payment-option mb-3">
+                            <input type="radio" name="payment_method" value="upi" id="upi" class="btn-check" checked>
+                            <label class="btn btn-outline-primary w-100 text-start p-3" for="upi">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-mobile-alt fa-2x me-3 text-primary"></i>
+                                    <div>
+                                        <h5 class="mb-1">UPI Payment</h5>
+                                        <p class="mb-0 text-muted">Pay using UPI apps like Google Pay, PhonePe, Paytm</p>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <!-- Card Payment Option -->
+                        <div class="payment-option mb-3">
+                            <input type="radio" name="payment_method" value="card" id="card" class="btn-check">
+                            <label class="btn btn-outline-primary w-100 text-start p-3" for="card">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-credit-card fa-2x me-3 text-primary"></i>
+                                    <div>
+                                        <h5 class="mb-1">Credit/Debit Card</h5>
+                                        <p class="mb-0 text-muted">Pay using Visa, MasterCard, RuPay</p>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <!-- Net Banking -->
+                        <div class="payment-option mb-3">
+                            <input type="radio" name="payment_method" value="netbanking" id="netbanking" class="btn-check">
+                            <label class="btn btn-outline-primary w-100 text-start p-3" for="netbanking">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-university fa-2x me-3 text-primary"></i>
+                                    <div>
+                                        <h5 class="mb-1">Net Banking</h5>
+                                        <p class="mb-0 text-muted">Pay using your bank account</p>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <!-- Wallet -->
+                        <div class="payment-option mb-4">
+                            <input type="radio" name="payment_method" value="wallet" id="wallet" class="btn-check">
+                            <label class="btn btn-outline-primary w-100 text-start p-3" for="wallet">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-wallet fa-2x me-3 text-primary"></i>
+                                    <div>
+                                        <h5 class="mb-1">Digital Wallet</h5>
+                                        <p class="mb-0 text-muted">Pay using Paytm Wallet, Amazon Pay</p>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'view_cart' %}" class="btn btn-secondary me-md-2">
+                                <i class="fas fa-arrow-left me-2"></i>Back to Cart
+                            </a>
+                            <button type="button" id="payNowBtn" class="btn btn-success btn-lg">
+                                <i class="fas fa-lock me-2"></i>Pay Now ₹{{ total_amount|floatformat:2 }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Processing Modal -->
+<div class="modal fade" id="paymentProcessingModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title">Processing Payment</h5>
+            </div>
+            <div class="modal-body text-center py-4">
+                <div class="payment-loader mb-3">
+                    <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+                        <span class="visually-hidden">Processing...</span>
+                    </div>
+                </div>
+                <h4 class="text-primary">Please Wait</h4>
+                <p class="text-muted">We are processing your payment. Don't close this window.</p>
+                <div class="progress mt-3">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.payment-option .btn {
+    border: 2px solid #dee2e6;
+    transition: all 0.3s ease;
+}
+
+.payment-option .btn-check:checked + .btn {
+    border-color: #0d6efd;
+    background-color: #e7f1ff;
+}
+
+.payment-option .btn:hover {
+    border-color: #0d6efd;
+    transform: translateY(-2px);
+}
+
+.payment-loader {
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+.progress-bar {
+    transition: width 0.6s ease;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const payNowBtn = document.getElementById('payNowBtn');
+    const paymentForm = document.getElementById('paymentForm');
+    const processingModal = new bootstrap.Modal(document.getElementById('paymentProcessingModal'));
+    
+    payNowBtn.addEventListener('click', function() {
+        const selectedPayment = document.querySelector('input[name="payment_method"]:checked');
+        
+        if (!selectedPayment) {
+            alert('Please select a payment method');
+            return;
+        }
+        
+        // Show processing modal
+        processingModal.show();
+        
+        // Disable button to prevent multiple clicks
+        payNowBtn.disabled = true;
+        payNowBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing...';
+        
+        // Simulate payment processing
+        fetch('{% url "process_payment" %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `payment_method=${selectedPayment.value}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            processingModal.hide();
+            
+            if (data.success) {
+                // Show success message and redirect
+                showSuccessMessage('Payment successful! Redirecting to dashboard...');
+                setTimeout(() => {
+                    window.location.href = '{% url "customer_dashboard" %}';
+                }, 2000);
+            } else {
+                // Show error message
+                showErrorMessage(data.message || 'Payment failed. Please try again.');
+                payNowBtn.disabled = false;
+                payNowBtn.innerHTML = '<i class="fas fa-lock me-2"></i>Pay Now ₹{{ total_amount|floatformat:2 }}';
+            }
+        })
+        .catch(error => {
+            processingModal.hide();
+            showErrorMessage('Payment failed. Please try again.');
+            payNowBtn.disabled = false;
+            payNowBtn.innerHTML = '<i class="fas fa-lock me-2"></i>Pay Now ₹{{ total_amount|floatformat:2 }}';
+            console.error('Payment error:', error);
+        });
+    });
+    
+    function showSuccessMessage(message) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-success alert-dismissible fade show';
+        alertDiv.innerHTML = `
+            <i class="fas fa-check-circle me-2"></i>
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.querySelector('.container').prepend(alertDiv);
+    }
+    
+    function showErrorMessage(message) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+        alertDiv.innerHTML = `
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.querySelector('.container').prepend(alertDiv);
+    }
+});
+</script>
+{% endblock %}

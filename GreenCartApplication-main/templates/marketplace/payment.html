@@ -1,0 +1,358 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mb-5">
+    <!-- Payment Options Section -->
+    <div class="payment-container" id="payment-section">
+        <h2 class="mb-4"><i class="fas fa-credit-card me-2"></i>Select Payment Method</h2>
+        
+        <form id="payment-form" method="post" action="{% url 'process_payment' %}">
+            {% csrf_token %}
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="payment-option" data-method="upi">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-mobile-alt payment-icon"></i>
+                            <div>
+                                <h5 class="mb-1">UPI Payment</h5>
+                                <p class="mb-0 text-muted">Pay using UPI apps like Google Pay, PhonePe, Paytm</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="payment-option" data-method="card">
+                        <div class="d-flex align-items-center">
+                            <i class="far fa-credit-card payment-icon"></i>
+                            <div>
+                                <h5 class="mb-1">Credit/Debit Card</h5>
+                                <p class="mb-0 text-muted">Pay using your credit or debit card</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="payment-option" data-method="netbanking">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-university payment-icon"></i>
+                            <div>
+                                <h5 class="mb-1">Net Banking</h5>
+                                <p class="mb-0 text-muted">Pay directly from your bank account</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="payment-option" data-method="wallet">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-wallet payment-icon"></i>
+                            <div>
+                                <h5 class="mb-1">Wallet</h5>
+                                <p class="mb-0 text-muted">Pay using Paytm, Amazon Pay, or other wallets</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <input type="hidden" name="payment_method" id="selected-payment-method">
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="order-summary">
+                        <h5>Order Summary</h5>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Items ({{ cart_items_count }}):</span>
+                            <span>₹{{ subtotal|floatformat:2 }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Shipping:</span>
+                            <span>₹0.00</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Tax (5%):</span>
+                            <span>₹{{ tax_amount|floatformat:2 }}</span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between mb-3">
+                            <strong>Total:</strong>
+                            <strong>₹{{ grand_total|floatformat:2 }}</strong>
+                        </div>
+                        
+                        <div class="d-grid">
+                            <button type="submit" id="place-order-btn" class="btn btn-success" disabled>
+                                <i class="fas fa-lock me-1"></i> Pay Now
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Payment Loading Animation -->
+    <div class="payment-container loading-container" id="payment-loading">
+        <div class="razorpay-loader"></div>
+        <h4>Processing Payment</h4>
+        <p class="text-muted">Please wait while we process your payment. Do not refresh the page.</p>
+    </div>
+    
+    <!-- Order Success Animation -->
+    <div class="payment-container success-animation" id="order-success">
+        <svg class="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+            <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none"/>
+            <path class="checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+        </svg>
+        <h3 class="mt-4">Order Placed Successfully!</h3>
+        <p class="text-muted" id="success-message">Your order has been confirmed and will be delivered soon.</p>
+        <div class="mt-4">
+            <a href="{% url 'customer_dashboard' %}" class="btn btn-success me-2">
+                <i class="fas fa-home me-1"></i> Back to Dashboard
+            </a>
+            <a href="{% url 'order_history' %}" class="btn btn-outline-success">
+                <i class="fas fa-receipt me-1"></i> View Order Details
+            </a>
+        </div>
+    </div>
+
+    <!-- Payment Failed Message -->
+    <div class="payment-container alert alert-danger text-center" id="payment-failed" style="display: none;">
+        <i class="fas fa-times-circle fa-3x text-danger mb-3"></i>
+        <h4>Payment Failed</h4>
+        <p id="error-message"></p>
+        <div class="mt-3">
+            <button onclick="retryPayment()" class="btn btn-warning me-2">Try Again</button>
+            <a href="{% url 'view_cart' %}" class="btn btn-secondary">Back to Cart</a>
+        </div>
+    </div>
+</div>
+
+<style>
+    .payment-container {
+        background-color: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        padding: 25px;
+        margin-top: 20px;
+    }
+    
+    .payment-option {
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .payment-option:hover {
+        border-color: #28a745;
+        background-color: rgba(40, 167, 69, 0.05);
+    }
+    
+    .payment-option.selected {
+        border-color: #28a745;
+        background-color: rgba(40, 167, 69, 0.1);
+    }
+    
+    .payment-icon {
+        font-size: 24px;
+        margin-right: 15px;
+        color: #28a745;
+    }
+    
+    .loading-container {
+        display: none;
+        text-align: center;
+        padding: 40px 20px;
+    }
+    
+    .razorpay-loader {
+        width: 80px;
+        height: 80px;
+        margin: 0 auto 20px;
+        position: relative;
+    }
+    
+    .razorpay-loader:before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        border: 4px solid transparent;
+        border-top-color: #28a745;
+        animation: spin 1s linear infinite;
+    }
+    
+    .razorpay-loader:after {
+        content: '';
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        width: calc(100% - 8px);
+        height: calc(100% - 8px);
+        border-radius: 50%;
+        border: 4px solid transparent;
+        border-top-color: #ffc107;
+        animation: spin 1.5s linear infinite reverse;
+    }
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    .success-animation {
+        display: none;
+        text-align: center;
+        padding: 40px 20px;
+    }
+    
+    .checkmark {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        display: block;
+        stroke-width: 2;
+        stroke: #fff;
+        stroke-miterlimit: 10;
+        margin: 0 auto;
+        box-shadow: inset 0px 0px 0px #28a745;
+        animation: fill .4s ease-in-out .4s forwards, scale .3s ease-in-out .9s both;
+    }
+    
+    .checkmark-circle {
+        stroke-dasharray: 166;
+        stroke-dashoffset: 166;
+        stroke-width: 2;
+        stroke-miterlimit: 10;
+        stroke: #28a745;
+        fill: none;
+        animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+    
+    .checkmark-check {
+        transform-origin: 50% 50%;
+        stroke-dasharray: 48;
+        stroke-dashoffset: 48;
+        animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.8s forwards;
+    }
+    
+    @keyframes stroke {
+        100% {
+            stroke-dashoffset: 0;
+        }
+    }
+    
+    @keyframes scale {
+        0%, 100% {
+            transform: none;
+        }
+        50% {
+            transform: scale3d(1.1, 1.1, 1);
+        }
+    }
+    
+    @keyframes fill {
+        100% {
+            box-shadow: inset 0px 0px 0px 80px #28a745;
+        }
+    }
+    
+    .order-summary {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        padding: 20px;
+        margin-top: 20px;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const paymentOptions = document.querySelectorAll('.payment-option');
+        const placeOrderBtn = document.getElementById('place-order-btn');
+        const paymentSection = document.getElementById('payment-section');
+        const paymentLoading = document.getElementById('payment-loading');
+        const orderSuccess = document.getElementById('order-success');
+        const paymentFailed = document.getElementById('payment-failed');
+        const selectedPaymentMethod = document.getElementById('selected-payment-method');
+        const paymentForm = document.getElementById('payment-form');
+        let selectedMethod = '';
+
+        // Handle payment option selection
+        paymentOptions.forEach(option => {
+            option.addEventListener('click', function() {
+                // Remove selected class from all options
+                paymentOptions.forEach(opt => opt.classList.remove('selected'));
+                
+                // Add selected class to clicked option
+                this.classList.add('selected');
+                
+                selectedMethod = this.getAttribute('data-method');
+                selectedPaymentMethod.value = selectedMethod;
+                
+                // Enable place order button
+                placeOrderBtn.disabled = false;
+            });
+        });
+
+        // Handle form submission
+        paymentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!selectedMethod) {
+                alert('Please select a payment method');
+                return;
+            }
+
+            // Show loading animation
+            paymentSection.style.display = 'none';
+            paymentLoading.style.display = 'block';
+
+            // Submit form via AJAX
+            const formData = new FormData(paymentForm);
+            
+            fetch('{% url "process_payment" %}', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Show success message
+                    paymentLoading.style.display = 'none';
+                    orderSuccess.style.display = 'block';
+                    
+                    // Update success message with order count
+                    if (data.order_count > 0) {
+                        document.getElementById('success-message').textContent = 
+                            `Successfully placed ${data.order_count} order(s)! Confirmation emails have been sent.`;
+                    }
+                    
+                    // Redirect after delay
+                    setTimeout(() => {
+                        window.location.href = data.redirect_url || '{% url "customer_dashboard" %}';
+                    }, 3000);
+                } else {
+                    // Show error message
+                    paymentLoading.style.display = 'none';
+                    paymentFailed.style.display = 'block';
+                    document.getElementById('error-message').textContent = data.message;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                paymentLoading.style.display = 'none';
+                paymentFailed.style.display = 'block';
+                document.getElementById('error-message').textContent = 'An error occurred while processing your payment.';
+            });
+        });
+    });
+
+    function retryPayment() {
+        document.getElementById('payment-failed').style.display = 'none';
+        document.getElementById('payment-section').style.display = 'block';
+    }
+</script>
+{% endblock %}

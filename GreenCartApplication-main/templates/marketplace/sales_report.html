@@ -1,0 +1,309 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-1 text-success">📊 Sales Report</h1>
+                    <p class="text-muted mb-0">Your sales performance and product analytics</p>
+                </div>
+                <div class="text-end">
+                    <a href="{% url 'download_sales_report_pdf' %}" class="btn btn-danger me-2" target="_blank">
+                        <i class="fas fa-file-pdf me-2"></i>Download PDF
+                    </a>
+                    <a href="{% url 'farmer_dashboard' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sales Overview Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Sales
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">₹{{ total_sales|floatformat:2 }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-rupee-sign fa-2x text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Total Orders
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_orders }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-shopping-bag fa-2x text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Delivered Orders
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ delivered_orders }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x text-info"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Pending Orders
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_orders }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Download Card -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow border-0 bg-light">
+                <div class="card-body text-center py-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-8 text-md-start">
+                            <h5 class="card-title text-dark mb-2">
+                                <i class="fas fa-download me-2 text-primary"></i>
+                                Download Sales Report
+                            </h5>
+                            <p class="card-text text-muted mb-0">
+                                Export your complete sales data as a professional PDF report
+                            </p>
+                        </div>
+                        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                            <a href="{% url 'download_sales_report_pdf' %}" class="btn btn-danger btn-lg" target="_blank">
+                                <i class="fas fa-file-pdf me-2"></i>Download PDF Report
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+<!-- Product-wise Sales -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow border-0">
+            <div class="card-header bg-success text-white py-3">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>Product-wise Sales Performance
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                {% if product_sales %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="border-0">Product</th>
+                                    <th class="border-0">Total Quantity Sold</th>
+                                    <th class="border-0">Total Revenue</th>
+                                    <th class="border-0">Number of Orders</th>
+                                    <th class="border-0">Average Order Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in product_sales %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ product.product__name }}</strong>
+                                        <small class="text-muted d-block">{{ product.product__unit }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold text-primary">{{ product.total_quantity }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold text-success">₹{{ product.total_revenue|floatformat:2 }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">{{ product.order_count }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="text-muted">
+                                            {% if product.order_count > 0 %}
+                                                ₹{{ product.total_revenue|floatformat:2 }}
+                                            {% else %}
+                                                ₹0.00
+                                            {% endif %}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot class="bg-light">
+                                <tr>
+                                    <td><strong>Total</strong></td>
+                                    <td><strong class="text-primary">{{ total_quantity }}</strong></td>
+                                    <td><strong class="text-success">₹{{ total_revenue|floatformat:2 }}</strong></td>
+                                    <td><strong class="text-info">{{ total_product_orders }}</strong></td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <div class="mb-3">
+                            <i class="fas fa-chart-bar fa-3x text-muted"></i>
+                        </div>
+                        <h5 class="text-muted">No Sales Data Available</h5>
+                        <p class="text-muted">Your sales data will appear here when you start receiving orders.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- Order Status Distribution -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card shadow border-0">
+                <div class="card-header bg-info text-white py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>Order Status Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center py-4">
+                        <div class="mb-3">
+                            <i class="fas fa-shopping-bag fa-2x text-info"></i>
+                        </div>
+                        <h4>Total Orders: {{ total_orders }}</h4>
+                        <div class="mt-3">
+                            <span class="badge bg-success me-2">Delivered: {{ delivered_orders }}</span>
+                            <span class="badge bg-warning me-2">Pending: {{ pending_orders }}</span>
+                            <span class="badge bg-primary me-2">Other: {{ other_orders }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow border-0">
+                <div class="card-header bg-warning text-dark py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-trophy me-2"></i>Performance Summary
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>Total Products Listed</span>
+                            <span class="badge bg-primary rounded-pill">{{ products }}</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>Total Revenue</span>
+                            <span class="badge bg-success rounded-pill">₹{{ total_sales|floatformat:2 }}</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>Completed Orders</span>
+                            <span class="badge bg-info rounded-pill">{{ delivered_orders }}</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>Success Rate</span>
+                            <span class="badge bg-warning rounded-pill">
+                                {{ success_rate|floatformat:1 }}%
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border: none;
+    border-radius: 15px;
+}
+
+.border-left-primary {
+    border-left: 4px solid #4e73df !important;
+}
+
+.border-left-success {
+    border-left: 4px solid #1cc88a !important;
+}
+
+.border-left-info {
+    border-left: 4px solid #36b9cc !important;
+}
+
+.border-left-warning {
+    border-left: 4px solid #f6c23e !important;
+}
+
+.table th {
+    border-top: none;
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.btn-danger {
+    background: linear-gradient(45deg, #dc3545, #c82333);
+    border: none;
+    transition: all 0.3s ease;
+}
+
+.btn-danger:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(220, 53, 69, 0.4);
+}
+
+.table tfoot {
+    background-color: #f8f9fa !important;
+}
+
+.table tfoot td {
+    font-weight: bold;
+    border-top: 2px solid #dee2e6;
+}
+</style>
+{% endblock %}

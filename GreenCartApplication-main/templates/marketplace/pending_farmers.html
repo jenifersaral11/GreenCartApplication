@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Pending Farmers Approval</h2>
+    
+    {% if pending_farmers %}
+        <div class="card">
+            <div class="card-body">
+                <div class="list-group">
+                    {% for farmer in pending_farmers %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6>{{ farmer.user.username }}</h6>
+                            <small>Email: {{ farmer.user.email }}</small><br>
+                            <small>Phone: {{ farmer.phone_number }}</small><br>
+                            <small>Address: {{ farmer.address }}</small>
+                        </div>
+                        <a href="{% url 'approve_farmer' farmer.id %}" class="btn btn-success btn-sm">Approve</a>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            No pending farmers for approval.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

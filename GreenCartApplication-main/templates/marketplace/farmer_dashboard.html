@@ -1,0 +1,354 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-1 text-success">👨‍🌾 Farmer Dashboard</h1>
+                    <p class="text-muted mb-0">Welcome back, {{ user.username }}! Manage your farm products and orders.</p>
+                </div>
+                <div class="text-end">
+                    <a href="{% url 'add_product' %}" class="btn btn-success btn-lg">
+                        <i class="fas fa-plus-circle me-2"></i>Add New Product
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Total Products
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_products }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-seedling fa-2x text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Available Products
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                {{ available_products }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Total Orders
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_orders }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-shopping-bag fa-2x text-info"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Pending Orders
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                {{ pending_orders }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="row">
+        <!-- Products Section -->
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow border-0">
+                <div class="card-header bg-success text-white py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-boxes me-2"></i>My Products
+                        </h5>
+                        <span class="badge bg-light text-success">{{ products.count }} items</span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% if products %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th class="border-0">Product</th>
+                                        <th class="border-0">Price</th>
+                                        <th class="border-0">Stock</th>
+                                        <th class="border-0">Status</th>
+                                        <th class="border-0 text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for product in products %}
+                                    <tr class="{% if not product.is_available %}table-secondary{% endif %}">
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="bg-success rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
+                                                    <i class="fas fa-carrot text-white"></i>
+                                                </div>
+                                                <div>
+                                                    <h6 class="mb-0 text-dark">{{ product.name }}</h6>
+                                                    <small class="text-muted">{{ product.unit|title }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="fw-bold text-success">₹{{ product.price }}</span>
+                                            <small class="text-muted d-block">per {{ product.unit }}</small>
+                                        </td>
+                                        <td>
+                                            <span class="fw-bold {% if product.quantity < 10 %}text-danger{% else %}text-dark{% endif %}">
+                                                {{ product.quantity }}
+                                            </span>
+                                            <div class="progress" style="height: 6px; width: 80px;">
+                                                <div class="progress-bar {% if product.quantity < 10 %}bg-danger{% else %}bg-success{% endif %}" 
+                                                     style="width: {% widthratio product.quantity 100 100 %}%">
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge {% if product.is_available %}bg-success{% else %}bg-danger{% endif %} py-1 px-2">
+                                                {% if product.is_available %}
+                                                    <i class="fas fa-check me-1"></i>Available
+                                                {% else %}
+                                                    <i class="fas fa-times me-1"></i>Out of Stock
+                                                {% endif %}
+                                            </span>
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="btn-group btn-group-sm">
+                                                <a href="{% url 'edit_product' product.id %}" class="btn btn-outline-primary">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                                <a href="{% url 'delete_product' product.id %}" class="btn btn-outline-danger">
+                                                    <i class="fas fa-trash"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <div class="mb-3">
+                                <i class="fas fa-box-open fa-3x text-muted"></i>
+                            </div>
+                            <h5 class="text-muted">No Products Added</h5>
+                            <p class="text-muted mb-3">Start by adding your first farm product</p>
+                            <a href="{% url 'add_product' %}" class="btn btn-success">
+                                <i class="fas fa-plus me-2"></i>Add Your First Product
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+<!-- Orders Section -->
+<div class="col-lg-4">
+    <!-- Recent Orders -->
+    <div class="card shadow border-0 mb-4">
+        <div class="card-header bg-info text-white py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-shopping-bag me-2"></i>Recent Orders
+                </h5>
+                <span class="badge bg-light text-info">
+                    {% with recent_count=4 %}
+                        Showing {{ orders|slice:":recent_count"|length }} of {{ orders.count }} total
+                    {% endwith %}
+                </span>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if orders %}
+                <div class="list-group list-group-flush">
+                    {% for order in orders|slice:":4" %}
+                    <div class="list-group-item border-0 py-3">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1 text-dark">{{ order.product.name }}</h6>
+                                <small class="text-muted">
+                                    Order #{{ order.id }} • {{ order.ordered_at|date:"M d, Y" }}
+                                </small>
+                            </div>
+                            <span class="badge {% if order.status == 'delivered' %}bg-success
+                                              {% elif order.status == 'pending' %}bg-warning
+                                              {% elif order.status == 'cancelled' %}bg-danger
+                                              {% else %}bg-info{% endif %} ms-2">
+                                {{ order.get_status_display }}
+                            </span>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="fw-bold text-success">₹{{ order.total_price }}</span>
+                                <small class="text-muted ms-2">
+                                    {{ order.quantity }} {{ order.product.unit }} × ₹{{ order.product.price }}
+                                </small>
+                            </div>
+                            <a href="{% url 'update_order_status' order.id %}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-edit me-1"></i>Update
+                            </a>
+                        </div>
+                        
+                        <div class="mt-2">
+                            <small class="text-muted">
+                                <i class="fas fa-user me-1"></i>Customer: {{ order.customer.username }}
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if orders.count > 4 %}
+                <div class="card-footer bg-transparent text-center">
+                    <a href="{% url 'view_all_orders' %}" class="btn btn-outline-info btn-sm">View All Orders</a>
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="text-center py-4">
+                    <div class="mb-3">
+                        <i class="fas fa-shopping-bag fa-2x text-muted"></i>
+                    </div>
+                    <h6 class="text-muted">No Orders Yet</h6>
+                    <p class="text-muted small">Your orders will appear here</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+            <!-- Quick Actions -->
+            <div class="card shadow border-0">
+                <div class="card-header bg-warning text-dark py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt me-2"></i>Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'add_product' %}" class="btn btn-success">
+                            <i class="fas fa-plus-circle me-2"></i>Add New Product
+                        </a>
+                        <a href="{% url 'sales_report' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-chart-line me-2"></i>View Sales Report
+                        </a>
+                        <a href="#" class="btn btn-outline-info">
+                            <i class="fas fa-cog me-2"></i>Profile Settings
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border: none;
+    border-radius: 15px;
+    transition: transform 0.2s ease-in-out;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+}
+
+.border-left-primary {
+    border-left: 4px solid #4e73df !important;
+}
+
+.border-left-success {
+    border-left: 4px solid #1cc88a !important;
+}
+
+.border-left-info {
+    border-left: 4px solid #36b9cc !important;
+}
+
+.border-left-warning {
+    border-left: 4px solid #f6c23e !important;
+}
+
+.progress {
+    border-radius: 10px;
+}
+
+.table th {
+    border-top: none;
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.btn {
+    border-radius: 8px;
+    font-weight: 500;
+}
+
+.badge {
+    border-radius: 8px;
+    font-weight: 500;
+}
+
+.list-group-item {
+    border: none;
+    border-bottom: 1px solid #eee;
+}
+
+.list-group-item:last-child {
+    border-bottom: none;
+}
+</style>
+
+<!-- Font Awesome for Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+{% endblock %}

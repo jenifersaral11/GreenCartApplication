@@ -1,0 +1,17 @@
+=============================
+Django Admin Login Help
+=============================
+
+1. Open Command Prompt in this folder.
+2. Type this:
+   python\python.exe manage.py createsuperuser
+
+3. Enter:
+   Username
+   Email (optional)
+   Password
+
+4. Then open browser:
+   http://127.0.0.1:8000/admin
+
+5. Login with the username and password you created.
